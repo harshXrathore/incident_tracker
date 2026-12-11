@@ -1,0 +1,17 @@
+CREATE TABLE users (
+  id SERIAL PRIMARY KEY, name VARCHAR(80) NOT NULL UNIQUE, role VARCHAR(30) NOT NULL);
+CREATE TABLE assets (
+  id SERIAL PRIMARY KEY, hostname VARCHAR(100) NOT NULL UNIQUE, criticality VARCHAR(10) NOT NULL);
+CREATE TABLE incidents (
+  id SERIAL PRIMARY KEY, title VARCHAR(200) NOT NULL,
+  severity VARCHAR(10) NOT NULL CHECK (severity IN ('LOW','MEDIUM','HIGH','CRITICAL')),
+  status VARCHAR(15) NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','IN_PROGRESS','CLOSED')),
+  asset_id INT NOT NULL REFERENCES assets(id), assigned_to INT NOT NULL REFERENCES users(id),
+  created_at TIMESTAMP NOT NULL DEFAULT now(), closed_at TIMESTAMP);
+CREATE TABLE incident_notes (
+  id SERIAL PRIMARY KEY, incident_id INT NOT NULL REFERENCES incidents(id) ON DELETE CASCADE,
+  user_id INT NOT NULL REFERENCES users(id), note TEXT NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT now());
+CREATE TABLE incident_history (
+  id SERIAL PRIMARY KEY, incident_id INT NOT NULL REFERENCES incidents(id) ON DELETE CASCADE,
+  change VARCHAR(200) NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT now());
+CREATE INDEX idx_incidents_status ON incidents(status);

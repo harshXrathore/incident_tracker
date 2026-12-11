@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incidents</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<nav><a href="/">Incidents</a> <a href="/reports.html">Reports</a> <button id="logout">Log out</button></nav>
+<h1>Security incidents</h1>
+<form id="form">
+  <input id="title" placeholder="What happened?" required maxlength="200">
+  <select id="severity"><option>LOW</option><option>MEDIUM</option><option>HIGH</option><option>CRITICAL</option></select>
+  <select id="asset"></select>
+  <select id="user"></select>
+  <button>Log incident</button>
+</form>
+<h2>Find incidents</h2>
+<form id="filters">
+  <input name="q" placeholder="Search titles">
+  <select name="status"><option value="">Any status</option><option>OPEN</option><option>IN_PROGRESS</option><option>CLOSED</option></select>
+  <select name="severity"><option value="">Any severity</option><option>LOW</option><option>MEDIUM</option><option>HIGH</option><option>CRITICAL</option></select>
+  <button>Search</button>
+</form>
+<div class="wrap"><table>
+  <thead><tr><th>Title</th><th>Severity</th><th>Asset</th><th>Analyst</th><th>Status</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table></div>
+<button id="prev">Previous</button> <button id="next">Next</button>
+<script src="/common.js"></script>
+<script>
+let page = 0;
+
+async function load() {
+  const params = new URLSearchParams(new FormData($('filters')));
+  [...params].forEach(([k, v]) => { if (!v) params.delete(k); });
+  params.set('page', page);
+  params.set('size', 10);
+  const list = await api('/incidents?' + params);
+  rows('rows', list, i => {
+    const link = document.createElement('a');
+    link.href = '/incident.html?id=' + i.id;
+    link.textContent = i.title;
+    return [link, i.severity, i.hostname, i.analyst, i.status];
+  });
+  $('prev').disabled = page === 0;
+  $('next').disabled = list.length < 10;
+}
+
+async function init() {
+  const me = await api('/me');
+  for (const [id, path] of [['asset', '/assets'], ['user', '/users']])
+    (await api(path)).forEach(x => $(id).add(new Option(x.name, x.id)));
+  $('user').value = me.id;
+  $('user').disabled = !me.lead;
+  load();
+}
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  await api('/incidents', 'POST', {
+    title: $('title').value, severity: $('severity').value,
+    assetId: Number($('asset').value), assignedTo: Number($('user').value)
+  });
+  e.target.reset();
+  location.reload();
+};
+$('filters').onsubmit = e => { e.preventDefault(); page = 0; load(); };
+$('prev').onclick = () => { page--; load(); };
+$('next').onclick = () => { page++; load(); };
+init();
+</script>
+</body>
+</html>

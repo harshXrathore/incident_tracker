@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reports</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<nav><a href="/">Incidents</a> <a href="/reports.html">Reports</a> <button id="logout">Log out</button></nav>
+<h1>Reports</h1>
+<div id="reports"></div>
+<script src="/common.js"></script>
+<script>
+const reports = {
+  'open-per-analyst': 'Open incidents per analyst',
+  'avg-closure-hours': 'Average hours to close',
+  'repeat-assets': 'Assets with repeat incidents',
+  'analyst-rank': 'Analysts ranked by closed incidents',
+  'above-average-assets': 'Assets above the average incident count'
+};
+
+(async () => {
+  for (const [name, title] of Object.entries(reports)) {
+    const data = await api('/reports/' + name);
+    const h = document.createElement('h2');
+    h.textContent = title;
+    const table = document.createElement('table');
+    const keys = data.length ? Object.keys(data[0]) : [];
+    for (const line of [keys.map(k => k.replaceAll('_', ' ')), ...data.map(d => keys.map(k => d[k]))]) {
+      const tr = table.insertRow();
+      line.forEach(v => tr.insertCell().textContent = v);
+    }
+    $('reports').append(h, data.length ? table : 'No data yet.');
+  }
+})();
+</script>
+</body>
+</html>

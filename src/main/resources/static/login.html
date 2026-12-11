@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<h1>Incident Tracker</h1>
+<form id="login">
+  <input name="username" placeholder="Name" required autocomplete="username">
+  <input name="password" type="password" placeholder="Password" required autocomplete="current-password">
+  <button>Log in</button>
+</form>
+<p id="error" role="alert"></p>
+<script src="/common.js"></script>
+<script>
+$('login').onsubmit = async e => {
+  e.preventDefault();
+  const res = await fetch('/login', {
+    method: 'POST', headers: { 'X-XSRF-TOKEN': token() },
+    body: new URLSearchParams(new FormData(e.target))
+  });
+  if (res.ok && !res.url.includes('error')) location.href = '/';
+  else $('error').textContent = 'Login failed. Check your name and password.';
+};
+</script>
+</body>
+</html>

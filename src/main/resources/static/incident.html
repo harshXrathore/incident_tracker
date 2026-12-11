@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident details</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<nav><a href="/">Incidents</a> <a href="/reports.html">Reports</a> <button id="logout">Log out</button></nav>
+<h1 id="heading">Incident</h1>
+<p id="summary"></p>
+<p><button id="move"></button></p>
+<form id="edit">
+  <input id="title" required maxlength="200">
+  <select id="severity"><option>LOW</option><option>MEDIUM</option><option>HIGH</option><option>CRITICAL</option></select>
+  <button>Save changes</button>
+</form>
+<form id="assign" hidden><select id="user"></select><button>Assign</button></form>
+<h2>Notes</h2>
+<div class="wrap"><table><tbody id="notes"></tbody></table></div>
+<form id="note"><input id="text" placeholder="Add a note" required maxlength="2000"><button>Add note</button></form>
+<h2>History</h2>
+<div class="wrap"><table><tbody id="history"></tbody></table></div>
+<script src="/common.js"></script>
+<script>
+const path = '/incidents/' + Number(new URLSearchParams(location.search).get('id'));
+let me, next;
+
+async function load() {
+  const i = await api(path);
+  $('heading').textContent = i.title;
+  $('summary').textContent = `${i.status}, ${i.severity}, on ${i.hostname}, assigned to ${i.analyst}`;
+  $('title').value = i.title;
+  $('severity').value = i.severity;
+  next = { OPEN: 'IN_PROGRESS', IN_PROGRESS: 'CLOSED', CLOSED: 'OPEN' }[i.status];
+  $('move').textContent = { OPEN: 'Start', IN_PROGRESS: 'Close', CLOSED: 'Reopen' }[i.status];
+  $('move').hidden = i.status === 'CLOSED' && !me.lead;
+  rows('notes', await api(path + '/notes'), n => [n.name, n.note]);
+  rows('history', await api(path + '/history'), h => [h.change, h.changed_by, new Date(h.created_at).toLocaleString()]);
+}
+
+const submit = (id, action) => $(id).onsubmit = async e => { e.preventDefault(); await action(); load(); };
+submit('edit', () => api(path, 'PUT', { title: $('title').value, severity: $('severity').value }));
+submit('assign', () => api(`${path}/assignee/${$('user').value}`, 'PUT'));
+submit('note', async () => { await api(path + '/notes', 'POST', { note: $('text').value }); $('text').value = ''; });
+$('move').onclick = async () => { await api(`${path}/status/${next}`, 'PUT'); load(); };
+
+(async () => {
+  me = await api('/me');
+  $('assign').hidden = !me.lead;
+  (await api('/users')).forEach(u => $('user').add(new Option(u.name, u.id)));
+  load();
+})();
+</script>
+</body>
+</html>
